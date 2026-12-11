@@ -1,6 +1,0 @@
-{
-  "appId": "com.ziprunner.app",
-  "appName": "ZIP Runner",
-  "webDir": "www",
-  "server": { "androidScheme": "https" }
-}
