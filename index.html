@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1f">
+<title>DON'T TOUCH RED</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#0b0d1f;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",Tahoma,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.btn{min-height:54px;padding:12px 22px;border-radius:16px;font-weight:800;font-size:18px;background:#2a2f55;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn.primary{background:linear-gradient(180deg,#ff3b47,#d90f1d);font-size:22px;min-height:62px}
+.btn.green{background:linear-gradient(180deg,#22c55e,#15803d)}
+.btn.blue{background:linear-gradient(180deg,#3b82f6,#1d4ed8)}
+.btn.ghost{background:rgba(255,255,255,.1)}
+.btn[disabled]{opacity:.5}
+.hidden{display:none!important}
+/* HUD */
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
+#hud .box{background:rgba(0,0,0,.35);border-radius:14px;padding:6px 14px;text-align:center;min-width:66px}
+#hud .lbl{font-size:11px;opacity:.7}
+#hud .val{font-size:26px;font-weight:900;line-height:1.1}
+#hearts{font-size:22px;letter-spacing:2px;margin-top:2px}
+#hud .tools{display:flex;gap:8px;pointer-events:auto}
+.round{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.14);font-size:22px;display:flex;align-items:center;justify-content:center}
+.round.stop{background:rgba(255,40,50,.55)}
+#comboBar{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);height:8px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;z-index:4;pointer-events:none}
+#comboFill{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#facc15);transition:width .1s}
+#comboTxt{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);left:0;right:0;text-align:center;font-weight:900;font-size:18px;opacity:.9;pointer-events:none;z-index:4}
+/* Overlays */
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(5,6,18,.55);z-index:10;text-align:center;overflow:auto}
+.ov.solid{background:rgba(5,6,18,.35)}
+.title{font-size:clamp(34px,10vw,56px);font-weight:900;line-height:1.05;margin:0;letter-spacing:1px;direction:ltr}
+.title .r{color:#ff2433;text-shadow:0 0 24px rgba(255,36,51,.9)}
+.sub{margin:0;font-size:17px;opacity:.85;max-width:420px}
+.menu{display:flex;flex-direction:column;gap:12px;width:min(340px,100%)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.stat{font-size:20px;font-weight:800}
+.big{font-size:72px;font-weight:900;line-height:1}
+.panel{background:#151936;border-radius:22px;padding:18px;width:min(440px,100%);max-height:100%;overflow:auto;text-align:right;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.panel h2{margin:0 0 12px;font-size:22px}
+.item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border-radius:14px;padding:10px 12px;margin-bottom:8px;min-height:56px}
+.item.lock{opacity:.5}
+.item.sel{outline:2px solid #22c55e}
+.item .ic{font-size:26px;width:36px;text-align:center}
+.item .tx{flex:1}
+.item .tx b{display:block}
+.item .tx small{opacity:.7}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:50%;margin-inline-end:3px}
+.desc{white-space:pre-wrap;line-height:1.8;font-size:15px}
+#toast{position:absolute;top:calc(env(safe-area-inset-top,0px) + 80px);left:50%;transform:translateX(-50%);background:rgba(20,24,56,.95);padding:10px 18px;border-radius:14px;font-weight:700;z-index:50;max-width:90%;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none}
+#toast.err{background:#7f1d1d}
+#toast.ok{background:#14532d}
+/* save modal */
+#saveModal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+#saveModal .card{background:#151936;border-radius:22px;padding:18px;width:min(440px,100%);max-height:100%;overflow:auto;text-align:right}
+#saveModal h3{margin:0 0 10px;font-size:21px}
+#svPrev{background:#0b0d1f;border-radius:12px;margin:10px 0;min-height:80px;display:flex;align-items:center;justify-content:center;overflow:hidden;max-height:260px}
+#svPrev img{max-width:100%;max-height:260px;display:block}
+#svPrev pre{margin:0;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-all;direction:ltr;text-align:left;max-height:260px;overflow:auto;width:100%}
+.meta{font-size:15px;line-height:1.8;word-break:break-all}
+#svMsg{min-height:24px;margin:8px 0;font-weight:700;font-size:15px;line-height:1.6}
+#svMsg.ok{color:#4ade80}#svMsg.err{color:#fca5a5}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="box"><div class="lbl">النقاط</div><div class="val" id="hScore">0</div></div>
+    <div class="box"><div class="lbl">المستوى</div><div class="val" id="hLevel">1</div><div id="hearts"></div></div>
+    <div class="tools">
+      <button class="round" id="btnPause" aria-label="إيقاف مؤقت">⏸</button>
+      <button class="round stop" id="btnStop" aria-label="إيقاف طارئ">⏹</button>
+    </div>
+  </div>
+  <div id="comboTxt"></div>
+  <div id="comboBar" class="hidden"><div id="comboFill"></div></div>
+
+  <!-- القائمة الرئيسية -->
+  <div id="ovMenu" class="ov solid">
+    <h1 class="title">DON'T TOUCH <span class="r">RED</span></h1>
+    <p class="sub">🔴 لا تلمس الأحمر! – تحدي السرعة والتركيز</p>
+    <div class="stat">🏆 الرقم القياسي: <span id="mBest">0</span></div>
+    <div class="menu">
+      <button class="btn primary" id="btnPlay">▶ ابدأ اللعب</button>
+      <div class="row">
+        <button class="btn blue" id="btnThemes">🎨 الأشكال والألوان</button>
+        <button class="btn blue" id="btnAch">🏅 الإنجازات</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="btnAbout">ℹ️ عن اللعبة</button>
+        <button class="btn ghost" id="btnSound">🔊 الصوت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- إيقاف مؤقت -->
+  <div id="ovPause" class="ov hidden">
+    <h2 class="title" style="font-size:38px">⏸ متوقف</h2>
+    <div class="menu">
+      <button class="btn green" id="btnResume">▶ متابعة</button>
+      <button class="btn ghost" id="btnQuit">🏠 القائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <!-- نهاية اللعبة -->
+  <div id="ovOver" class="ov hidden">
+    <h2 class="title" style="font-size:40px"><span class="r">لمست الأحمر!</span></h2>
+    <p class="sub" id="oReason"></p>
+    <div class="big" id="oScore">0</div>
+    <div class="stat" id="oBest"></div>
+    <div class="sub" id="oInfo"></div>
+    <div class="menu">
+      <button class="btn primary" id="btnAgain">↻ العب مجدداً</button>
+      <button class="btn green" id="btnShareCard">📤 تحدَّ أصدقاءك (حفظ/مشاركة)</button>
+      <button class="btn ghost" id="btnHome">🏠 القائمة</button>
+    </div>
+  </div>
+
+  <!-- لوحة عامة -->
+  <div id="ovPanel" class="ov hidden">
+    <div class="panel">
+      <h2 id="pTitle"></h2>
+      <div id="pBody"></div>
+      <button class="btn ghost" id="btnPanelClose" style="width:100%;margin-top:8px">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+</div>
+
+<!-- نافذة ملف جاهز للحفظ -->
+<div id="saveModal" class="hidden" role="dialog" aria-modal="true">
+  <div class="card">
+    <h3>📁 ملف جاهز للحفظ</h3>
+    <div class="meta">الاسم: <b id="svName"></b><br>الحجم: <b id="svSize"></b></div>
+    <div id="svPrev"></div>
+    <div id="svMsg"></div>
+    <div class="row">
+      <button class="btn green" id="svSave">💾 حفظ</button>
+      <button class="btn blue" id="svShare">📤 مشاركة</button>
+    </div>
+    <button class="btn ghost" id="svClose" style="width:100%;margin-top:10px">إغلاق</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================= ثوابت عامة ======================= */
+  var APP_NAME = "DON'T TOUCH RED";
+  var SAVE_DIR = 'DontTouchRed';           // مجلد الحفظ داخل Documents
+  var CHUNK_BYTES = 1572864;               // مضاعف للعدد 3 (1.5MB)
+  var RED = '#ff1f2d';
+  var DESCRIPTION =
+    "🔴 لا تلمس الأحمر! – تحدي السرعة والتركيز\n" +
+    "هل تمتلك سرعة رد الفعل الكافية؟ اختبر مهاراتك في واحدة من أكثر ألعاب الأركيد تحدياً وإثارة!\n" +
+    "المهمة تبدو سهلة: المس الأشكال الصحيحة، اجمع النقاط، وابتعد عن اللون الأحمر!\n" +
+    "لكن انتبه... كلما تقدمت، أصبحت اللعبة أسرع وأكثر صعوبة!\n" +
+    "🔥 مميزات اللعبة:\n" +
+    "تحديات سريعة وممتعة.\n" +
+    "مستويات تزداد صعوبة باستمرار.\n" +
+    "مؤثرات بصرية وأصوات حماسية.\n" +
+    "أشكال وألوان قابلة للفتح.\n" +
+    "نظام إنجازات وأرقام قياسية.\n" +
+    "تحدَّ أصدقاءك وحطّم أرقامهم.\n" +
+    "العب في أي وقت دون الحاجة إلى الإنترنت.\n" +
+    "هل تستطيع تحطيم الرقم القياسي والوصول إلى القمة؟\n" +
+    "حمّل اللعبة الآن واختبر سرعة رد فعلك!\n" +
+    "لا تلمس الأحمر... إذا كنت تستطيع!";
+
+  function $(id) { return document.getElementById(id); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+  function isNative() { return !!(window.Capacitor && (typeof window.Capacitor.isNativePlatform === 'function' ? window.Capacitor.isNativePlatform() : true)); }
+
+  /* ======================= السمات والأشكال ======================= */
+  var THEMES = {
+    classic: { name: 'كلاسيك', unlock: 0, bg: ['#0f1226', '#1c2250'], goods: ['#22c55e', '#3b82f6', '#facc15', '#a855f7', '#06b6d4', '#f8fafc'] },
+    neon:    { name: 'نيون', unlock: 50, bg: ['#050510', '#1a0b3a'], goods: ['#39ff14', '#00e5ff', '#fff200', '#b388ff', '#ffffff'] },
+    ocean:   { name: 'محيط', unlock: 120, bg: ['#031b34', '#06476b'], goods: ['#7dd3fc', '#5eead4', '#fde68a', '#c4b5fd', '#ffffff'] },
+    candy:   { name: 'حلوى', unlock: 250, bg: ['#2b1b3d', '#52306b'], goods: ['#a7f3d0', '#bae6fd', '#fef08a', '#e9d5ff', '#ffffff'] }
+  };
+  var PACKS = {
+    mix:   { name: 'مشكّلة', unlock: 0, shapes: ['circle', 'square', 'triangle', 'star', 'hex'] },
+    stars: { name: 'نجوم ودوائر', unlock: 80, shapes: ['star', 'circle'] },
+    geo:   { name: 'هندسية', unlock: 180, shapes: ['hex', 'diamond', 'triangle', 'square'] }
+  };
+  var ACHS = [
+    { id: 'a1', ic: '👆', name: 'أول لمسة', desc: 'المس شكلاً صحيحاً', test: function (s) { return s.totalTaps >= 1; } },
+    { id: 'a2', ic: '🔟', name: 'عشرة!', desc: 'اجمع 10 نقاط في جولة', test: function (s, g) { return g.score >= 10; } },
+    { id: 'a3', ic: '⭐', name: 'خمسون', desc: 'اجمع 50 نقطة في جولة', test: function (s, g) { return g.score >= 50; } },
+    { id: 'a4', ic: '💯', name: 'المئة', desc: 'اجمع 100 نقطة في جولة', test: function (s, g) { return g.score >= 100; } },
+    { id: 'a5', ic: '🚀', name: 'المستوى 5', desc: 'صل إلى المستوى 5', test: function (s, g) { return g.level >= 5; } },
+    { id: 'a6', ic: '⚡', name: 'المستوى 10', desc: 'صل إلى المستوى 10', test: function (s, g) { return g.level >= 10; } },
+    { id: 'a7', ic: '🔥', name: 'كومبو 15', desc: 'لمسات صحيحة متتالية: 15', test: function (s, g) { return g.maxCombo >= 15; } },
+    { id: 'a8', ic: '⏱️', name: 'صمود دقيقة', desc: 'ابقَ 60 ثانية في جولة', test: function (s, g) { return g.time >= 60; } },
+    { id: 'a9', ic: '🎮', name: 'مثابر', desc: 'العب 10 جولات', test: function (s) { return s.games >= 10; } },
+    { id: 'a10', ic: '👑', name: 'ملك اللمس', desc: '500 لمسة صحيحة إجمالاً', test: function (s) { return s.totalTaps >= 500; } }
+  ];
+
+  /* ======================= التخزين ======================= */
+  var KEY = 'dtr_save_v1';
+  function defaults() { return { best: 0, totalTaps: 0, games: 0, ach: {}, theme: 'classic', pack: 'mix', sound: true }; }
+  function loadSave() {
+    try { var o = JSON.parse(localStorage.getItem(KEY)); return Object.assign(defaults(), o || {}); }
+    catch (e) { return defaults(); }
+  }
+  var save = loadSave();
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* التخزين غير متاح */ } }
+
+  /* ======================= الرسم والأبعاد ======================= */
+  var stage = $('app'), canvas = $('c'), ctx = canvas.getContext('2d');
+  var W = 360, H = 640, dpr = 1, quality = 1;
+  function resize() {
+    var r = stage.getBoundingClientRect();
+    W = Math.max(200, r.width); H = Math.max(300, r.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2) * quality;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
+
+  /* ======================= حالة اللعبة ======================= */
+  var mode = 'menu'; // menu | play | pause | over
+  var items = [], parts = [], floaters = [];
+  var score = 0, level = 1, lives = 3, combo = 0, maxCombo = 0, gtime = 0, spawnT = 0.5, flash = 0, flashColor = '#fff';
+  var maxParts = 70;
+
+  function baseR() { return clamp(W * 0.075, 26, 44); }
+  function curSpeed() { var v = mode === 'play' ? Math.min(95 + level * 24, 470) : 70; return v * (H / 700); }
+  function curInterval() { return mode === 'play' ? Math.max(0.3, 0.95 - level * 0.05) : 0.9; }
+  function redChance() { return mode === 'play' ? Math.min(0.5, 0.2 + level * 0.03) : 0.25; }
+  function swayAmp() { return mode === 'play' && level >= 4 ? Math.min(60, (level - 3) * 8) * (Math.random() < 0.5 ? 1 : 0.4) : 0; }
+
+  function spawn() {
+    var th = THEMES[save.theme] || THEMES.classic, pk = PACKS[save.pack] || PACKS.mix;
+    var red = Math.random() < redChance();
+    var r = baseR() * (0.85 + Math.random() * 0.35);
+    var x = W / 2, i, k, ok;
+    for (i = 0; i < 8; i++) {
+      x = r + Math.random() * (W - 2 * r);
+      ok = true;
+      for (k = 0; k < items.length; k++) {
+        if (items[k].y < r * 3 + items[k].r && Math.abs(items[k].x0 - x) < items[k].r + r + 8 + items[k].sw) { ok = false; break; }
+      }
+      if (ok) break;
+    }
+    items.push({
+      x: x, x0: x, y: -r, r: r, vy: curSpeed() * (0.85 + Math.random() * 0.35), red: red,
+      shape: pick(pk.shapes), color: red ? RED : pick(th.goods),
+      ph: Math.random() * 6.28, sw: swayAmp(), rot: Math.random() * 6.28, rv: (Math.random() - 0.5) * 2, t: 0
+    });
+  }
+
+  function burst(x, y, color, n) {
+    n = Math.round(n * quality);
+    for (var i = 0; i < n && parts.length < maxParts; i++) {
+      var a = Math.random() * 6.283, s = 80 + Math.random() * 220;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.3, max: 0.8, c: color, s: 2 + Math.random() * 3 });
+    }
+  }
+  function floatText(x, y, txt, color) {
+    if (floaters.length > 8) floaters.shift();
+    floaters.push({ x: x, y: y, txt: txt, life: 0.7, c: color });
+  }
+
+  /* ======================= الصوت والاهتزاز ======================= */
+  var AC = null;
+  function audio() {
+    if (!save.sound) return null;
+    try {
+      if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+      if (AC && AC.state === 'suspended') AC.resume();
+    } catch (e) { AC = null; }
+    return AC;
+  }
+  function tone(freq, dur, type, vol, slideTo, delay) {
+    var a = audio(); if (!a) return;
+    try {
+      var t0 = a.currentTime + (delay || 0);
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(vol || 0.15, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(a.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) { /* تجاهل */ }
+  }
+  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* تجاهل */ } }
+  function sfxGood() { tone(520 + Math.min(combo, 20) * 28, 0.12, 'triangle', 0.18, 900 + combo * 20); }
+  function sfxMiss() { tone(180, 0.25, 'sawtooth', 0.12, 90); }
+  function sfxRed() { tone(300, 0.5, 'sawtooth', 0.22, 40); tone(120, 0.5, 'square', 0.15, 30, 0.05); }
+  function sfxLevel() { tone(523, 0.12, 'square', 0.1); tone(659, 0.12, 'square', 0.1, 0, 0.1); tone(784, 0.2, 'square', 0.1, 0, 0.2); }
+
+  /* ======================= الواجهة ======================= */
+  var toastTimer = 0;
+  function toast(msg, kind, ms) {
+    var t = $('toast'); t.textContent = msg; t.className = kind || '';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = 'hidden'; }, ms || 2400);
+  }
+  var hudCache = {};
+  function setHud(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
+  function updateHud() {
+    setHud('hScore', score); setHud('hLevel', level);
+    var h = ''; for (var i = 0; i < 3; i++) h += i < lives ? '❤️' : '🖤';
+    setHud('hearts', h);
+    $('comboFill').style.width = Math.min(100, (combo % 5) * 20 + (combo > 0 && combo % 5 === 0 ? 100 : 0)) + '%';
+    setHud('comboTxt', combo >= 3 ? 'كومبو ×' + combo : '');
+  }
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function setMode(m) {
+    mode = m;
+    show('ovMenu', m === 'menu'); show('ovPause', m === 'pause'); show('ovOver', m === 'over');
+    var playing = (m === 'play' || m === 'pause');
+    show('hud', playing); show('comboBar', playing);
+    if (!playing) setHud('comboTxt', '');
+    $('mBest').textContent = save.best;
+  }
+
+  /* ======================= مجرى اللعبة ======================= */
+  function startGame() {
+    audio();
+    items = []; parts = []; floaters = [];
+    score = 0; level = 1; lives = 3; combo = 0; maxCombo = 0; gtime = 0; spawnT = 0.4; flash = 0;
+    hudCache = {};
+    setMode('play'); updateHud();
+  }
+  function levelUp() {
+    level++; sfxLevel(); flash = 0.25; flashColor = '#ffffff';
+    if (level % 3 === 0 && lives < 3) lives++;
+    floatText(W / 2, H * 0.35, 'المستوى ' + level + ' 🚀', '#facc15');
+  }
+  function addScore() {
+    combo++; if (combo > maxCombo) maxCombo = combo;
+    score += 1 + Math.floor(combo / 5);
+    save.totalTaps++;
+    var nl = 1 + Math.floor(score / 12);
+    while (level < nl) levelUp();
+    updateHud();
+  }
+  function miss() {
+    lives--; combo = 0; sfxMiss(); vib(60); flash = 0.2; flashColor = '#ffb000';
+    updateHud();
+    if (lives <= 0) endGame('فاتتك الأشكال الصحيحة!', false);
+  }
+  function endGame(reason, touchedRed) {
+    if (mode !== 'play') return;
+    mode = 'over';
+    save.games++;
+    var newBest = score > save.best;
+    if (newBest) save.best = score;
+    var unlocked = checkAch();
+    persist();
+    if (touchedRed) { sfxRed(); vib([80, 40, 160]); flash = 0.5; flashColor = RED; }
+    show('hud', false); show('comboBar', false); setHud('comboTxt', '');
+    setTimeout(function () {
+      if (mode !== 'over') return;
+      $('oReason').textContent = reason;
+      $('oScore').textContent = score;
+      $('oBest').textContent = newBest ? '🎉 رقم قياسي جديد!' : '🏆 الرقم القياسي: ' + save.best;
+      var info = 'المستوى ' + level + ' • أعلى كومبو ' + maxCombo + ' • ' + Math.round(gtime) + ' ث';
+      var un = newlyUnlocked();
+      if (un.length) info += '\n🔓 تم فتح: ' + un.join('، ');
+      if (unlocked.length) info += '\n🏅 إنجاز: ' + unlocked.join('، ');
+      $('oInfo').style.whiteSpace = 'pre-line';
+      $('oInfo').textContent = info;
+      show('ovOver', true);
+    }, 700);
+  }
+  var lastUnlockCheck = 0;
+  function newlyUnlocked() {
+    var out = [], k;
+    for (k in THEMES) if (THEMES[k].unlock > lastUnlockCheck && THEMES[k].unlock <= save.best) out.push('سمة ' + THEMES[k].name);
+    for (k in PACKS) if (PACKS[k].unlock > lastUnlockCheck && PACKS[k].unlock <= save.best) out.push('أشكال ' + PACKS[k].name);
+    lastUnlockCheck = save.best;
+    return out;
+  }
+  lastUnlockCheck = save.best;
+  function checkAch() {
+    var g = { score: score, level: level, maxCombo: maxCombo, time: gtime }, got = [];
+    ACHS.forEach(function (a) { if (!save.ach[a.id] && a.test(save, g)) { save.ach[a.id] = 1; got.push(a.ic + ' ' + a.name); } });
+    return got;
+  }
+  // يحتسب أول لمسة مباشرة أثناء اللعب
+  function liveAch() {
+    var g = { score: score, level: level, maxCombo: maxCombo, time: gtime };
+    ACHS.forEach(function (a) {
+      if (!save.ach[a.id] && a.test(save, g)) { save.ach[a.id] = 1; persist(); toast('🏅 إنجاز جديد: ' + a.name, 'ok', 1800); }
+    });
+  }
+
+  function hit(px, py) {
+    for (var i = items.length - 1; i >= 0; i--) {
+      var o = items[i], dx = px - o.x, dy = py - o.y, rr = o.r + 10;
+      if (dx * dx + dy * dy <= rr * rr) {
+        items.splice(i, 1);
+        if (o.red) {
+          burst(o.x, o.y, RED, 36);
+          endGame('لمست اللون الأحمر!', true);
+        } else {
+          addScore(); sfxGood(); vib(12);
+          burst(o.x, o.y, o.color, 12);
+          floatText(o.x, o.y - o.r, '+' + (1 + Math.floor(combo / 5)), '#ffffff');
+          liveAch();
+        }
+        return;
+      }
+    }
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (mode !== 'play') return;
+    e.preventDefault();
+    var r = canvas.getBoundingClientRect();
+    hit(e.clientX - r.left, e.clientY - r.top);
+  });
+
+  /* ======================= التحديث والرسم ======================= */
+  function update(dt) {
+    if (mode === 'play') { gtime += dt; }
+    if (mode === 'play' || mode === 'menu') {
+      spawnT -= dt;
+      if (spawnT <= 0) { spawn(); spawnT = curInterval() * (0.7 + Math.random() * 0.6); }
+      for (var i = items.length - 1; i >= 0; i--) {
+        var o = items[i];
+        o.t += dt; o.y += o.vy * dt; o.rot += o.rv * dt;
+        if (o.sw) o.x = clamp(o.x0 + Math.sin(o.t * 2 + o.ph) * o.sw, o.r, W - o.r);
+        if (o.y - o.r > H) {
+          items.splice(i, 1);
+          if (mode === 'play' && !o.red) miss();
+        }
+      }
+    }
+    for (var j = parts.length - 1; j >= 0; j--) {
+      var p = parts[j]; p.life -= dt;
+      if (p.life <= 0) { parts.splice(j, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt;
+    }
+    for (var f = floaters.length - 1; f >= 0; f--) {
+      var q = floaters[f]; q.life -= dt; q.y -= 40 * dt;
+      if (q.life <= 0) floaters.splice(f, 1);
+    }
+    if (flash > 0) flash -= dt;
+  }
+
+  function poly(c, n, r, rot) {
+    for (var i = 0; i < n; i++) {
+      var a = rot + i * 6.2832 / n, x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.closePath();
+  }
+  function shapePath(c, shape, r) {
+    c.beginPath();
+    switch (shape) {
+      case 'circle': c.arc(0, 0, r, 0, 6.2832); break;
+      case 'square': c.rect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7); break;
+      case 'triangle': poly(c, 3, r * 1.15, -1.5708); break;
+      case 'diamond': poly(c, 4, r * 1.15, -1.5708); break;
+      case 'hex': poly(c, 6, r, 0); break;
+      case 'star':
+        for (var i = 0; i < 10; i++) {
+          var rad = i % 2 ? r * 0.5 : r * 1.12, a = -1.5708 + i * 0.6283;
+          var x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.closePath(); break;
+      default: c.arc(0, 0, r, 0, 6.2832);
+    }
+  }
+
+  function draw(now) {
+    var th = THEMES[save.theme] || THEMES.classic;
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    for (var i = 0; i < items.length; i++) {
+      var o = items[i];
+      ctx.save(); ctx.translate(o.x, o.y);
+      if (o.red) {
+        var pulse = 1 + Math.sin(now / 120 + o.ph) * 0.08;
+        ctx.globalAlpha = 0.28; ctx.fillStyle = RED;
+        ctx.beginPath(); ctx.arc(0, 0, o.r * 1.45 * pulse, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.rotate(o.rot);
+      shapePath(ctx, o.shape, o.r);
+      ctx.fillStyle = o.color; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = o.red ? '#7a0008' : 'rgba(255,255,255,.55)'; ctx.stroke();
+      if (!o.red) {
+        ctx.fillStyle = 'rgba(255,255,255,.35)';
+        ctx.beginPath(); ctx.arc(-o.r * 0.25, -o.r * 0.25, o.r * 0.22, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (var j = 0; j < parts.length; j++) {
+      var p = parts[j];
+      ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y, p.s, p.s);
+    }
+    ctx.globalAlpha = 1;
+    if (floaters.length) {
+      ctx.font = '900 24px system-ui,sans-serif'; ctx.textAlign = 'center';
+      for (var f = 0; f < floaters.length; f++) {
+        var q = floaters[f]; ctx.globalAlpha = clamp(q.life / 0.5, 0, 1); ctx.fillStyle = q.c;
+        ctx.fillText(q.txt, q.x, q.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (flash > 0) { ctx.globalAlpha = clamp(flash * 1.6, 0, 0.5); ctx.fillStyle = flashColor; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  }
+
+  /* حلقة الرسم: تحديد الإطارات + قياس الكلفة + خفض الجودة تلقائياً */
+  var fpsCap = 30, last = 0, costEma = 0, frameCount = 0, rafId = 0, running = false;
+  function loop(now) {
+    rafId = requestAnimationFrame(loop);
+    var interval = 1000 / fpsCap;
+    if (last && now - last < interval - 2) return;
+    var dt = last ? Math.min((now - last) / 1000, 0.1) : 0.033;
+    last = now;
+    var t0 = performance.now();
+    if (mode !== 'pause') update(dt);
+    draw(now);
+    var cost = performance.now() - t0;
+    costEma = costEma * 0.92 + cost * 0.08;
+    if (++frameCount % 90 === 0) adapt();
+  }
+  function adapt() {
+    var budget = 1000 / fpsCap;
+    if (costEma > budget * 0.55) {                 // الإطار ثقيل: خفّض الحمل
+      if (quality > 0.55) { quality = Math.max(0.5, quality - 0.2); resize(); }
+      else if (fpsCap > 24) { fpsCap = 24; }
+      else if (maxParts > 20) { maxParts = 20; }
+    }
+  }
+  function startLoop() { if (!running) { running = true; last = 0; rafId = requestAnimationFrame(loop); } }
+  function stopLoop() { running = false; cancelAnimationFrame(rafId); }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (mode === 'play') setMode('pause'); stopLoop(); }
+    else startLoop();
+  });
+
+  /* ======================= أزرار الواجهة ======================= */
+  function pauseGame() { if (mode === 'play') setMode('pause'); }
+  function resumeGame() { if (mode === 'pause') { last = 0; setMode('play'); } }
+  function toMenu() { items = []; parts = []; floaters = []; setMode('menu'); }
+
+  $('btnPlay').onclick = startGame;
+  $('btnAgain').onclick = startGame;
+  $('btnHome').onclick = toMenu;
+  $('btnQuit').onclick = toMenu;
+  $('btnResume').onclick = resumeGame;
+  $('btnPause').onclick = pauseGame;
+  $('btnStop').onclick = function () { toMenu(); toast('⏹ تم الإيقاف الطارئ', 'err', 1600); };
+  function syncSound() { $('btnSound').textContent = save.sound ? '🔊 الصوت: يعمل' : '🔇 الصوت: متوقف'; }
+  $('btnSound').onclick = function () { save.sound = !save.sound; persist(); syncSound(); if (save.sound) { audio(); tone(660, 0.1, 'triangle', 0.15); } };
+
+  /* لوحات (السمات / الإنجازات / عن اللعبة) */
+  var panelOpen = false;
+  function openPanel(title, node) {
+    $('pTitle').textContent = title;
+    var b = $('pBody'); b.innerHTML = ''; b.appendChild(node);
+    show('ovPanel', true); panelOpen = true;
+  }
+  function closePanel() { show('ovPanel', false); panelOpen = false; }
+  $('btnPanelClose').onclick = closePanel;
+
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function openThemes() {
+    var box = el('div');
+    box.appendChild(el('p', 'sub', 'ارفع رقمك القياسي (حالياً ' + save.best + ') لفتح المزيد.'));
+    box.appendChild(el('h3', '', 'الألوان والخلفيات'));
+    Object.keys(THEMES).forEach(function (k) {
+      var t = THEMES[k], ok = save.best >= t.unlock;
+      var sw = t.goods.slice(0, 4).map(function (c) { return '<span class="swatch" style="background:' + c + '"></span>'; }).join('');
+      var it = el('button', 'item' + (ok ? '' : ' lock') + (save.theme === k ? ' sel' : ''),
+        '<span class="ic">' + (ok ? '🎨' : '🔒') + '</span><span class="tx"><b>' + t.name + '</b><small>' + (ok ? sw : 'يُفتح عند ' + t.unlock + ' نقطة') + '</small></span>');
+      it.style.width = '100%'; it.style.color = '#fff'; it.style.textAlign = 'right';
+      it.onclick = function () { if (!ok) { toast('🔒 يُفتح عند الوصول إلى ' + t.unlock + ' نقطة', 'err'); return; } save.theme = k; persist(); openThemes(); };
+      box.appendChild(it);
+    });
+    box.appendChild(el('h3', '', 'مجموعات الأشكال'));
+    Object.keys(PACKS).forEach(function (k) {
+      var p = PACKS[k], ok = save.best >= p.unlock;
+      var it = el('button', 'item' + (ok ? '' : ' lock') + (save.pack === k ? ' sel' : ''),
+        '<span class="ic">' + (ok ? '🔷' : '🔒') + '</span><span class="tx"><b>' + p.name + '</b><small>' + (ok ? 'متاحة' : 'يُفتح عند ' + p.unlock + ' نقطة') + '</small></span>');
+      it.style.width = '100%'; it.style.color = '#fff'; it.style.textAlign = 'right';
+      it.onclick = function () { if (!ok) { toast('🔒 يُفتح عند الوصول إلى ' + p.unlock + ' نقطة', 'err'); return; } save.pack = k; persist(); openThemes(); };
+      box.appendChild(it);
+    });
+    openPanel('🎨 الأشكال والألوان', box);
+  }
+  function openAch() {
+    var box = el('div'), n = 0;
+    ACHS.forEach(function (a) {
+      var ok = !!save.ach[a.id]; if (ok) n++;
+      box.appendChild(el('div', 'item' + (ok ? '' : ' lock'), '<span class="ic">' + (ok ? a.ic : '🔒') + '</span><span class="tx"><b>' + a.name + '</b><small>' + a.desc + '</small></span>'));
+    });
+    box.insertBefore(el('p', 'sub', 'تم فتح ' + n + ' من ' + ACHS.length + ' • الرقم القياسي: ' + save.best + ' • اللمسات: ' + save.totalTaps), box.firstChild);
+    openPanel('🏅 الإنجازات', box);
+  }
+  function openAbout() {
+    var box = el('div');
+    var d = el('div', 'desc'); d.textContent = DESCRIPTION; box.appendChild(d);
+    openPanel(APP_NAME, box);
+  }
+  $('btnThemes').onclick = openThemes;
+  $('btnAch').onclick = openAch;
+  $('btnAbout').onclick = openAbout;
+
+  /* ======================= بطاقة التحدي (صورة) ======================= */
+  function makeCard() {
+    return new Promise(function (resolve, reject) {
+      try {
+        var c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+        var x = c.getContext('2d'), th = THEMES[save.theme] || THEMES.classic;
+        var g = x.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
+        x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+        for (var i = 0; i < 26; i++) {
+          x.save(); x.translate(Math.random() * 1080, Math.random() * 1080); x.rotate(Math.random() * 6);
+          var red = Math.random() < 0.18; shapePath(x, pick(PACKS.mix.shapes), 30 + Math.random() * 40);
+          x.globalAlpha = 0.35; x.fillStyle = red ? RED : pick(th.goods); x.fill(); x.restore();
+        }
+        x.globalAlpha = 1; x.textAlign = 'center'; x.fillStyle = '#fff';
+        x.font = '900 96px sans-serif'; x.direction = 'ltr'; x.fillText("DON'T TOUCH", 540, 230);
+        x.fillStyle = RED; x.font = '900 150px sans-serif'; x.fillText('RED', 540, 370);
+        x.fillStyle = '#fff'; x.direction = 'rtl'; x.font = '700 56px sans-serif'; x.fillText('نتيجتي', 540, 520);
+        x.font = '900 300px sans-serif'; x.fillText(String(score), 540, 790);
+        x.font = '700 52px sans-serif'; x.fillText('المستوى ' + level + '  •  الرقم القياسي ' + save.best, 540, 890);
+        x.fillStyle = '#facc15'; x.font = '900 60px sans-serif'; x.fillText('هل تستطيع تحطيم رقمي؟ 🔴', 540, 1000);
+        if (c.toBlob) c.toBlob(function (b) { b ? resolve(b) : reject(new Error('تعذر إنشاء الصورة')); }, 'image/png');
+        else reject(new Error('المتصفح لا يدعم toBlob'));
+      } catch (e) { reject(e); }
+    });
+  }
+  function downloadBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 500);
+  }
+  $('btnShareCard').onclick = function () {
+    makeCard().then(function (b) { downloadBlob(b, 'DontTouchRed-score-' + score + '.png'); })
+      .catch(function (e) { toast('❌ فشل إنشاء البطاقة: ' + (e && e.message || e), 'err', 3500); });
+  };
+
+  /* ======================= الحفظ والمشاركة (WebView) ======================= */
+  var origClick = HTMLAnchorElement.prototype.click;
+  var bypass = false;
+  function isCapturable(a) {
+    if (!a || !a.hasAttribute || !a.hasAttribute('download')) return false;
+    return /^(blob:|data:)/i.test(a.href || '');
+  }
+  function handleAnchor(a) {
+    var name = a.getAttribute('download') || 'file';
+    fetch(a.href).then(function (r) { return r.blob(); })
+      .then(function (blob) { openSave(blob, name); })
+      .catch(function (e) { toast('❌ تعذر تجهيز الملف للحفظ: ' + (e && e.message || e), 'err', 4000); });
+  }
+  HTMLAnchorElement.prototype.click = function () {
+    if (!bypass && isCapturable(this)) { handleAnchor(this); return; }
+    return origClick.apply(this, arguments);
+  };
+  document.addEventListener('click', function (e) {
+    if (bypass) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+    if (a && isCapturable(a)) { e.preventDefault(); e.stopPropagation(); handleAnchor(a); }
+  }, true);
+
+  var pend = null, prevUrl = null;
+  function fmtSize(n) { return n < 1024 ? n + ' بايت' : n < 1048576 ? (n / 1024).toFixed(1) + ' ك.بايت' : (n / 1048576).toFixed(2) + ' م.بايت'; }
+  function cleanName(n) { return String(n || 'file').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '_').trim() || 'file'; }
+  function svMsg(t, kind) { var m = $('svMsg'); m.textContent = t; m.className = kind || ''; }
+
+  function openSave(blob, name) {
+    name = cleanName(name);
+    pend = { blob: blob, name: name, uri: null };
+    $('svName').textContent = name; $('svSize').textContent = fmtSize(blob.size);
+    svMsg('', '');
+    var pv = $('svPrev'); pv.innerHTML = '';
+    if (prevUrl) { URL.revokeObjectURL(prevUrl); prevUrl = null; }
+    var type = blob.type || '';
+    try {
+      if (/^image\//.test(type)) {
+        var im = document.createElement('img'); prevUrl = URL.createObjectURL(blob); im.src = prevUrl; im.alt = name; pv.appendChild(im);
+      } else if (/^text\/|json|xml|javascript/.test(type) && blob.size < 2000000) {
+        var pre = document.createElement('pre'); pre.textContent = '...'; pv.appendChild(pre);
+        var fr = new FileReader();
+        fr.onload = function () { pre.textContent = String(fr.result).slice(0, 800); };
+        fr.onerror = function () { pre.textContent = '(تعذرت المعاينة)'; };
+        fr.readAsText(blob.slice(0, 2000));
+      } else {
+        pv.innerHTML = '<div style="padding:24px;font-size:42px">📄</div>';
+      }
+    } catch (e) {
+      pv.innerHTML = '<div style="padding:24px;font-size:42px">📄</div>';
+    }
+    $('saveModal').classList.remove('hidden');
+  }
+  function closeSave() {
+    $('saveModal').classList.add('hidden');
+    if (prevUrl) { URL.revokeObjectURL(prevUrl); prevUrl = null; }
+    pend = null;
+  }
+  $('svClose').onclick = closeSave;
+
+  function blobToB64(b) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { var s = String(fr.result); res(s.slice(s.indexOf(',') + 1)); };
+      fr.onerror = function () { rej(fr.error || new Error('فشلت قراءة الملف')); };
+      fr.readAsDataURL(b);
+    });
+  }
+  function getPlugin(name) {
+    var C = window.Capacitor; if (!C) return null;
+    if (C.Plugins && C.Plugins[name]) return C.Plugins[name];
+    if (typeof C.registerPlugin === 'function') { try { return C.registerPlugin(name); } catch (e) { return null; } }
+    return null;
+  }
+  // كتابة الملف على دفعات base64 (الأولى writeFile والباقي appendFile)
+  async function writeChunks(FS, blob, path, directory) {
+    var off = 0, first = true, uri = null;
+    do {
+      var b64 = await blobToB64(blob.slice(off, off + CHUNK_BYTES));
+      if (first) {
+        try {
+          var r = await FS.writeFile({ path: path, data: b64, directory: directory, recursive: true });
+          uri = r && r.uri;
+        } catch (e) { e.firstChunk = true; throw e; }
+        first = false;
+      } else {
+        await FS.appendFile({ path: path, data: b64, directory: directory });
+      }
+      off += CHUNK_BYTES;
+    } while (off < blob.size);
+    if (!uri) { var u = await FS.getUri({ path: path, directory: directory }); uri = u && u.uri; }
+    return uri;
+  }
+  async function saveNative(blob, name) {
+    var FS = getPlugin('Filesystem');
+    if (!FS) throw new Error('إضافة الملفات (Filesystem) غير متاحة');
+    var path = SAVE_DIR + '/' + name;
+    try {
+      var uri = await writeChunks(FS, blob, path, 'DOCUMENTS');
+      return { uri: uri, cache: false, where: 'Documents/' + SAVE_DIR + '/' + name };
+    } catch (e) {
+      if (!e || !e.firstChunk) throw e;
+      var uri2 = await writeChunks(FS, blob, name, 'CACHE'); // احتياطي
+      return { uri: uri2, cache: true, where: 'ذاكرة التطبيق المؤقتة' };
+    }
+  }
+  async function shareNative(uri, name) {
+    var SH = getPlugin('Share');
+    if (!SH) throw new Error('إضافة المشاركة (Share) غير متاحة');
+    await SH.share({ title: name, url: uri });
+  }
+  function isCancel(e) { var m = String(e && (e.message || e)).toLowerCase(); return (e && e.name === 'AbortError') || m.indexOf('cancel') >= 0 || m.indexOf('abort') >= 0; }
+
+  async function doSave() {
+    if (!pend) return;
+    var blob = pend.blob, name = pend.name;
+    $('svSave').disabled = true; svMsg('⏳ جارٍ الحفظ...', '');
+    try {
+      if (isNative()) {
+        var res = await saveNative(blob, name);
+        pend.uri = res.uri;
+        if (res.cache) {
+          svMsg('⚠️ تعذر الحفظ في المستندات، تم الحفظ مؤقتاً. اضغط «مشاركة» لإرساله أو حفظه في مكان آخر.', 'err');
+        } else {
+          svMsg('✅ تم الحفظ في: ' + res.where, 'ok');
+          try { await shareNative(res.uri, name); }
+          catch (e) { if (!isCancel(e)) svMsg('✅ تم الحفظ في: ' + res.where + '\n⚠️ تعذر فتح المشاركة: ' + (e && e.message || e), 'ok'); }
+        }
+      } else if (typeof window.showSaveFilePicker === 'function') {
+        var ext = (name.split('.').pop() || 'bin').toLowerCase();
+        var acc = {}; acc[blob.type || 'application/octet-stream'] = ['.' + ext];
+        try {
+          var h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'ملف', accept: acc }] });
+          var w = await h.createWritable(); await w.write(blob); await w.close();
+          svMsg('✅ تم حفظ الملف بنجاح', 'ok');
+        } catch (e) {
+          if (e && e.name === 'AbortError') { svMsg('تم إلغاء الحفظ', ''); }
+          else { browserDownload(blob, name); }
+        }
+      } else {
+        browserDownload(blob, name);
+      }
+    } catch (e) {
+      svMsg('❌ فشل الحفظ: ' + (e && e.message || e), 'err');
+    } finally { $('svSave').disabled = false; }
+  }
+  function browserDownload(blob, name) {
+    var a = document.createElement('a'); var u = URL.createObjectURL(blob);
+    a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a);
+    bypass = true; try { origClick.call(a); } finally { bypass = false; }
+    setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+    svMsg('✅ تم بدء التنزيل (راجع مجلد التنزيلات)', 'ok');
+  }
+  async function doShare() {
+    if (!pend) return;
+    var blob = pend.blob, name = pend.name;
+    $('svShare').disabled = true; svMsg('⏳ جارٍ التجهيز للمشاركة...', '');
+    try {
+      if (isNative()) {
+        if (!pend.uri) {
+          var FS = getPlugin('Filesystem');
+          if (!FS) throw new Error('إضافة الملفات (Filesystem) غير متاحة');
+          pend.uri = await writeChunks(FS, blob, name, 'CACHE');
+        }
+        await shareNative(pend.uri, name);
+        svMsg('✅ تم فتح نافذة المشاركة', 'ok');
+      } else {
+        var file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+        if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: name });
+          svMsg('✅ تمت المشاركة', 'ok');
+        } else {
+          svMsg('⚠️ هذا المتصفح لا يدعم مشاركة الملفات. استخدم زر «حفظ».', 'err');
+        }
+      }
+    } catch (e) {
+      if (isCancel(e)) svMsg('تم إلغاء المشاركة', '');
+      else svMsg('❌ فشلت المشاركة: ' + (e && e.message || e), 'err');
+    } finally { $('svShare').disabled = false; }
+  }
+  $('svSave').onclick = doSave;
+  $('svShare').onclick = doShare;
+
+  /* ======================= زر الرجوع في أندرويد ======================= */
+  try { history.pushState({ g: 1 }, ''); } catch (e) { /* تجاهل */ }
+  window.addEventListener('popstate', function () {
+    var again = true;
+    if (!$('saveModal').classList.contains('hidden')) closeSave();
+    else if (panelOpen) closePanel();
+    else if (mode === 'play') pauseGame();
+    else if (mode === 'pause' || mode === 'over') toMenu();
+    else { again = false; toast('اضغط رجوع مرة أخرى للخروج', '', 2000); setTimeout(function () { try { history.pushState({ g: 1 }, ''); } catch (e) { /* تجاهل */ } }, 2200); }
+    if (again) { try { history.pushState({ g: 1 }, ''); } catch (e) { /* تجاهل */ } }
+  });
+
+  /* ======================= التشغيل ======================= */
+  // ملاحظة: لا يُسجَّل Service Worker إطلاقاً (التطبيق يعمل دون إنترنت ولا يحتاج إليه).
+  syncSound();
+  resize();
+  setMode('menu');
+  startLoop();
+})();
+</script>
+</body>
+</html>
