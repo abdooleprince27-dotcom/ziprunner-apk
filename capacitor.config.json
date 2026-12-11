@@ -1,0 +1,8 @@
+{
+  "appId": "com.donttouchred.app",
+  "appName": "DON’T TOUCH RED",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
