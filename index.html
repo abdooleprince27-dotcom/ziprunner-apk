@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12171d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>مشغّل ZIP الثقيل — يحمي الهاتف من الانهيار</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#0b0e12;color:#e6e9ee;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #ffffff1a;background:#12171d}
+.logo{font-weight:700;color:#fbbf24}
+#nm{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8b95a5;font-size:12px}
+select,button{font:inherit;font-size:13px;color:#e6e9ee;background:#ffffff12;border:1px solid #ffffff22;border-radius:8px;padding:5px 10px;cursor:pointer}
+select{max-width:200px}
+button:hover{background:#ffffff24}
+button.red{background:#7f1d1d;border-color:#b91c1c}
+body:not(.on) .ld{display:none}
+#sx{font-size:12px;color:#fbbf24;direction:ltr}
+#st{margin-inline-start:auto;font-size:12px;color:#8b95a5}
+#st.warn{color:#fbbf24}#st.err{color:#f87171}
+#pg{height:3px;background:#ffffff10}
+#pg i{display:block;height:100%;width:0;background:#fbbf24;transition:width .2s}
+main{flex:1;position:relative;min-height:0}
+#fr{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#fr[hidden],#drop[hidden]{display:none}
+#drop{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto}
+#box{width:min(580px,100%);text-align:center;border:2px dashed #fbbf2488;border-radius:18px;padding:34px 20px;background:#fbbf240d}
+#box.over{background:#fbbf2426;border-color:#fbbf24}
+#box h1{margin:0 0 8px;font-size:24px}
+#box p{margin:6px 0;color:#8b95a5}
+#pick{margin-top:14px;background:#fbbf24;color:#1a1204;border:0;font-weight:700;font-size:16px;padding:11px 28px;border-radius:999px}
+#err{margin-top:14px;color:#f87171;min-height:1.4em}
+.pf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 4px}
+.pf label{border:1px solid #ffffff26;border-radius:12px;padding:10px 6px;cursor:pointer;font-size:13px;color:#cbd2dc}
+.pf label b{display:block;font-size:14px}
+.pf input{display:none}
+.pf input:checked+span{color:#fbbf24}
+.pf label:has(input:checked){border-color:#fbbf24;background:#fbbf2418}
+#sv{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:14px;background:#000b}
+#sv[hidden]{display:none}
+#sv .card{width:min(460px,100%);max-height:100%;overflow:auto;background:#12171d;border:1px solid #fbbf2455;border-radius:16px;padding:16px}
+#sv h3{margin:0 0 4px}
+#svv{width:100%;max-height:42vh;background:#000;border-radius:10px;margin:8px 0}
+#sv .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#sv .row button{flex:1;padding:10px}
+#svd{background:#fbbf24;color:#1a1204;border:0;font-weight:700}
+#svm{margin-top:8px;font-size:13px;color:#8b95a5}#svm.ok{color:#4ade80}#svm.warn{color:#fbbf24}#svm.bad{color:#f87171}
+small{display:block;margin-top:12px;color:#6b7686;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">🛡 مشغّل ZIP الثقيل</span>
+  <span id="nm" class="ld"></span>
+  <select id="sel" class="ld" title="صفحة الدخول"></select>
+  <select id="prof" title="وضع الأداء">
+    <option value="safe">🛡 آمن</option><option value="bal">⚖ متوازن</option><option value="max">🚀 أقصى</option>
+  </select>
+  <button id="pz" class="ld" title="إيقاف مؤقت">⏸</button>
+  <button id="rl" class="ld" title="إعادة تحميل">↻</button>
+  <button id="fs" class="ld" title="ملء الشاشة">⤢</button>
+  <button id="nt" class="ld" title="تبويب جديد">↗</button>
+  <button id="nw" class="ld" title="ملف آخر">📁</button>
+  <button id="sp" class="ld red" title="يوقف التطبيق ويحرر الذاكرة فورًا">⏹ إيقاف طارئ</button>
+  <span id="sx"></span><span id="st"></span>
+</header>
+<div id="pg"><i></i></div>
+<main>
+  <iframe id="fr" hidden allow="autoplay; fullscreen; clipboard-write; camera; microphone; screen-wake-lock" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads allow-presentation"></iframe>
+  <div id="drop">
+    <div id="box">
+      <h1>📦 مشغّل ZIP الثقيل</h1>
+      <p>اسحب ملف <b>ZIP</b> (أو HTML) أو اختره ليعمل داخل متصفحك.</p>
+      <div class="pf" id="pf">
+        <label><input type="radio" name="p" value="safe"><span><b>🛡 آمن</b>24 إطار/ث · جودة 1×</span></label>
+        <label><input type="radio" name="p" value="bal"><span><b>⚖ متوازن</b>30 إطار/ث · 1.5×</span></label>
+        <label><input type="radio" name="p" value="max"><span><b>🚀 أقصى</b>60 إطار/ث · كاملة</span></label>
+      </div>
+      <button id="pick">اختر ملفًا</button>
+      <div id="err"></div>
+      <small>في كل الأوضاع يراقب المشغّل حِمل المعالج والذاكرة، ويخفّض سرعة الرسم تلقائيًا، ويوقف التطبيق قبل أن يعلق الهاتف. مشاريع TypeScript/React تُترجم في خيط مستقل وتحتاج إنترنت.</small>
+    </div>
+  </div>
+</main>
+<div id="sv" hidden><div class="card">
+  <h3>💾 ملف جاهز للحفظ</h3><div id="svi"></div>
+  <video id="svv" controls playsinline hidden></video>
+  <div class="row"><button id="svd">⬇ حفظ على الجهاز</button><button id="svs">📤 مشاركة</button><button id="svc">إغلاق</button></div>
+  <div id="svm"></div>
+  <small>إن لم يبدأ التنزيل داخل التطبيق: اضغط «مشاركة» ثم اختر «حفظ في الملفات» أو Drive أو أي تطبيق.</small>
+</div></div>
+<input type="file" id="inp" accept=".zip,.html,.htm" hidden>
+<script>
+const $=s=>document.querySelector(s),dec=new TextDecoder(),tick=()=>new Promise(r=>setTimeout(r));
+const MIME={html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',ico:'image/x-icon',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',otf:'font/otf',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',mp4:'video/mp4',webm:'video/webm',txt:'text/plain',xml:'application/xml',wasm:'application/wasm',pdf:'application/pdf'};
+const PROF={safe:{fps:24,dpr:1,timer:16},bal:{fps:30,dpr:1.5,timer:16},max:{fps:60,dpr:3,timer:0}};
+const SKIP=/(^|\/)(__MACOSX|node_modules|\.git)\/|\.DS_Store$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.map$/;
+const EAGER=3e6;
+const ext=p=>(p.split('.').pop()||'').toLowerCase();
+const dirOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+let zf=null,files=new Map(),urls=new Map(),root='',cur='',pages=[],srcSet=new Set(),paused=false,prof=matchMedia('(pointer: coarse)').matches?'safe':'bal';
+const isSrc=k=>srcSet.has(k);
+const st=(t,c='')=>{$('#st').textContent=t;$('#st').className=c};
+const prog=x=>{$('#pg i').style.width=Math.round(x*100)+'%'};
+
+/* ---------- قراءة ZIP كسولة: لا يُحمَّل الملف كله في الذاكرة ولا يُفكّ شيء قبل الحاجة ---------- */
+async function unzip(f){
+  const L=f.size,tail=new Uint8Array(await f.slice(Math.max(0,L-65600),L).arrayBuffer()),tv=new DataView(tail.buffer);let e=-1;
+  for(let i=tail.length-22;i>=0;i--)if(tv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw Error('هذا الملف ليس ZIP صالحًا');
+  const n=tv.getUint16(e+10,true),cs=tv.getUint32(e+12,true),co=tv.getUint32(e+16,true);
+  if(co===0xFFFFFFFF||n===0xFFFF)throw Error('ملفات ZIP64 غير مدعومة');
+  const cd=new Uint8Array(await f.slice(co,co+cs).arrayBuffer()),v=new DataView(cd.buffer),out=new Map();let p=0;
+  for(let k=0;k<n&&p+46<=cd.length&&v.getUint32(p,true)===0x02014b50;k++){
+    const m=v.getUint16(p+10,true),c=v.getUint32(p+20,true),u=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const nm=dec.decode(cd.subarray(p+46,p+46+nl)).replace(/^\/+/,'');p+=46+nl+xl+cl;
+    if(nm.endsWith('/')||SKIP.test(nm))continue;
+    if(c===0xFFFFFFFF||u===0xFFFFFFFF)throw Error('ملفات ZIP64 غير مدعومة');
+    if(m===0||m===8)out.set(nm,{m,c,u,lo});
+  }
+  return out;
+}
+async function sl(p){
+  const e=files.get(p);
+  if(e.s==null){const h=new DataView(await zf.slice(e.lo,e.lo+30).arrayBuffer());e.s=e.lo+30+h.getUint16(26,true)+h.getUint16(28,true)}
+  return zf.slice(e.s,e.s+e.c);
+}
+async function blobOf(p,type=''){
+  const e=files.get(p),s=await sl(p);
+  if(e.m===0)return s.slice(0,s.size,type);
+  const b=await new Response(s.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  return b.slice(0,b.size,type);
+}
+const text=async p=>dec.decode(await (await blobOf(p)).arrayBuffer());
+
+/* ---------- حلّ المسارات ---------- */
+function norm(p){const o=[];for(const s of p.split('/')){if(!s||s==='.')continue;s==='..'?o.pop():o.push(s)}return o.join('/')}
+function res(ref,dir){
+  if(!ref||/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref))return null;
+  let r=ref.split('#')[0].split('?')[0];try{r=decodeURIComponent(r)}catch{}
+  if(!r)return null;
+  const p=norm(r[0]==='/'?root+'/'+r:dir+'/'+r);
+  if(files.has(p))return p;
+  if(files.has(p+'/index.html'))return p+'/index.html';
+  const l=p.toLowerCase();for(const k of files.keys())if(k.toLowerCase()===l)return k;
+  return null;
+}
+async function arep(t,re,fn){let o='',i=0;for(const m of t.matchAll(re)){o+=t.slice(i,m.index)+await fn(...m);i=m.index+m[0].length}return o+t.slice(i)}
+const cssRW=(t,d,c=[])=>arep(t,/url\(\s*(['"]?)([^'")]+?)\1\s*\)|@import\s+(['"])([^'"]+)\3/g,async(m,q,u,q2,i)=>{const p=res(u||i,d),x=p&&await asset(p,c);return x?(u?`url("${x}")`:`@import "${x}"`):m});
+const jsRW=(t,d,c=[])=>arep(t,/(\bfrom\s*|\bimport\s*\(?\s*)(["'])((?:\.{1,2}\/|\/)[^"']+)\2/g,async(m,a,q,s)=>{const p=res(s,d),x=p&&await asset(p,c);return x?a+q+x+q:m});
+
+/* ---------- ملف → Blob URL عند الطلب فقط (الوسائط الكبيرة بلا نسخ في الذاكرة) ---------- */
+async function asset(p,ch=[]){
+  if(urls.has(p))return urls.get(p);
+  if(ch.includes(p))return null;
+  const e=ext(p),c=[...ch,p],d=dirOf(p),ty=MIME[e]||'application/octet-stream';let b;
+  if(e==='css')b=new Blob([await cssRW(await text(p),d,c)],{type:ty});
+  else if(e==='js'||e==='mjs'){const t=await text(p);b=new Blob([/\b(import|export)\b/.test(t)?await jsRW(t,d,c):t],{type:ty})}
+  else b=await blobOf(p,ty);
+  const u=URL.createObjectURL(b);urls.set(p,u);return u;
+}
+
+/* ---------- الحاكم: يُحقن داخل الصفحة ويضبط الرسم والمعالج والذاكرة ---------- */
+function shimFn(M,D,R,P){
+  const post=m=>{try{parent.postMessage(m,'*')}catch(e){}};
+  const n=p=>{const o=[];for(const s of p.split('/')){if(!s||s==='.')continue;s==='..'?o.pop():o.push(s)}return o.join('/')};
+  const ABS=/^([a-z][a-z0-9+.-]*:|\/\/|#)/i;
+  const m=u=>{if(typeof u!=='string'||ABS.test(u))return u;let r=u.split('#')[0].split('?')[0];try{r=decodeURIComponent(r)}catch(e){}return M[n(r[0]==='/'?R+'/'+r:D+'/'+r)]||u};
+  const f=window.fetch;window.fetch=(a,b)=>f(typeof a==='string'?m(a):a,b);
+  const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(x,u,...r){return xo.call(this,x,m(u),...r)};
+  [[HTMLImageElement,'src'],[HTMLScriptElement,'src'],[HTMLMediaElement,'src'],[HTMLSourceElement,'src'],[HTMLIFrameElement,'src'],[HTMLLinkElement,'href']].forEach(([C,k])=>{const d=Object.getOwnPropertyDescriptor(C.prototype,k);d&&Object.defineProperty(C.prototype,k,{...d,set(v){d.set.call(this,m(v))}})});
+  const sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(a,v){return sa.call(this,a,(a==='src'||(a==='href'&&this.localName==='link'))?m(v):v)};
+  const bridge=a=>{const nm=a.getAttribute('download')||'file';f(a.href).then(r=>r.blob()).then(b=>post({zipRunSave:{blob:b,name:nm}})).catch(e=>post({zipRunErr:'تعذّر تجهيز الملف للحفظ: '+e.message}))};
+  const isDl=a=>a&&a.hasAttribute('download')&&/^(blob|data):/i.test(a.getAttribute('href')||'');
+  const ac=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(isDl(this))bridge(this);else ac.call(this)};
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(isDl(a)){e.preventDefault();bridge(a)}},true);
+  let rec=0;
+  try{const MR=window.MediaRecorder;if(MR){const s0=MR.prototype.start,s1=MR.prototype.stop;MR.prototype.start=function(...a){rec++;return s0.apply(this,a)};MR.prototype.stop=function(...a){rec=Math.max(0,rec-1);return s1.apply(this,a)}}}catch(e){}
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||a.target==='_blank')return;const h=a.getAttribute('href');if(!h||h[0]==='#'||/^[a-z][a-z0-9+.-]*:/i.test(h))return;e.preventDefault();post({zipRunGo:h,from:D})},true);
+  document.addEventListener('securitypolicyviolation',e=>post({zipRunCsp:e.effectiveDirective}));
+  addEventListener('error',e=>post({zipRunErr:e.message||('تعذّر تحميل '+(e.target&&(e.target.src||e.target.href)||''))}),true);
+
+  /* دقة الشاشة وحدّ المؤقتات */
+  const rd=window.devicePixelRatio||1;
+  try{Object.defineProperty(window,'devicePixelRatio',{get:()=>Math.min(rd,P.dpr),configurable:true})}catch(e){}
+  const si=window.setInterval;window.setInterval=(fn,t,...a)=>si(fn,Math.max(t||0,P.timer),...a);
+
+  /* خنق requestAnimationFrame مع ضبط تلقائي حسب كلفة كل إطار */
+  const STEPS=[60,45,30,24,15,10],raf=window.requestAnimationFrame.bind(window);
+  let cap=P.fps,fps=cap,paused=false,q=new Map(),id=0,last=0,sched=false,costs=[],lt=0,lastCh=0,over=0,fn=0,ft=performance.now(),real=0;
+  const down=()=>{const s=STEPS.find(x=>x<fps);if(s){fps=s;return true}return false};
+  const up=()=>{for(let i=STEPS.length-1;i>=0;i--)if(STEPS[i]>fps&&STEPS[i]<=cap){fps=STEPS[i];return}};
+  const stopMedia=()=>document.querySelectorAll('audio,video').forEach(x=>{try{x.pause()}catch(e){}});
+  const halt=why=>{paused=true;stopMedia();post({zipRunHalt:why})};
+  const pump=()=>{if(!sched&&!paused&&q.size){sched=true;raf(tk)}};
+  function govern(c,now){
+    costs.push(c);if(costs.length<20)return;
+    const a=costs.reduce((x,y)=>x+y,0)/costs.length,iv=1000/fps,l=lt;costs=[];lt=0;
+    if(a>iv*.55||l>=4){if(down())lastCh=now;else if(a>iv*.9&&!rec&&++over>=4)halt('cpu')}
+    else{over=0;if(a<iv*.2&&!l&&now-lastCh>4000&&fps<cap){up();lastCh=now}}
+  }
+  function tk(now){
+    sched=false;if(!q.size||paused)return;
+    if(now-last<1000/fps-2){pump();return}
+    last=now;const cbs=[...q.values()];q.clear();const t0=performance.now();
+    for(const cb of cbs){try{cb(now)}catch(e){setTimeout(()=>{throw e})}}
+    govern(performance.now()-t0,now);
+    fn++;if(now-ft>=1000){real=Math.round(fn*1000/(now-ft));fn=0;ft=now}
+    pump();
+  }
+  window.requestAnimationFrame=cb=>{q.set(++id,cb);pump();return id};
+  window.cancelAnimationFrame=i=>{q.delete(i)};
+  try{new PerformanceObserver(l=>{lt+=l.getEntries().length}).observe({entryTypes:['longtask']})}catch(e){}
+  si(()=>{
+    const pm=performance.memory;let mem=null;
+    if(pm){mem=Math.round(pm.usedJSHeapSize/1048576);if(pm.usedJSHeapSize>pm.jsHeapSizeLimit*.85&&!paused)halt('mem')}
+    post({zipRunStat:{fps:real,cap:fps,mem}});
+  },1000);
+  addEventListener('message',e=>{
+    const d=e.data&&e.data.zipRunCtl;if(!d||e.source!==parent)return;
+    if('paused' in d){paused=d.paused;if(paused)stopMedia();else{over=0;pump()}}
+  });
+}
+const shimSrc=(map,dir)=>'('+shimFn+')('+map+','+JSON.stringify(dir)+','+JSON.stringify(root)+','+JSON.stringify(PROF[prof])+')';
+
+/* ---------- ترجمة TS/JSX في خيط مستقل (لا تجمّد الواجهة) ثم يُنهى الخيط لتحرير الذاكرة ---------- */
+const BAB=['https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js','https://unpkg.com/@babel/standalone@7/babel.min.js','https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js'];
+const NOBAB='تعذّر تحميل المترجم Babel — تأكد من اتصال الإنترنت';
+let wk=null,wid=0,wp=new Map();
+function mkWorker(){
+  const src=`for(const u of ${JSON.stringify(BAB)}){try{importScripts(u);break}catch(e){}}
+onmessage=e=>{const{id,code,o}=e.data;try{if(!self.Babel)throw Error(${JSON.stringify(NOBAB)});postMessage({id,code:Babel.transform(code,o).code})}catch(x){postMessage({id,err:String(x.message||x).slice(0,240)})}}`;
+  wk=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  wk.onmessage=e=>{const r=wp.get(e.data.id);wp.delete(e.data.id);r&&(e.data.err?r[1](Error(e.data.err)):r[0](e.data.code))};
+  wk.onerror=()=>{wp.forEach(r=>r[1](Error('WORKERFAIL')));wp.clear()};
+}
+async function mainBabel(){
+  if(window.Babel)return;
+  for(const u of BAB){try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});return}catch{}}
+  throw Error(NOBAB);
+}
+let wkBad=false;
+async function tx(code,o){
+  if(!wkBad){
+    try{if(!wk)mkWorker()}catch{wkBad=true}
+    if(!wkBad){try{return await new Promise((ok,no)=>{const id=++wid;wp.set(id,[ok,no]);wk.postMessage({id,code,o})})}catch(e){if(e.message!=='WORKERFAIL')throw e;wkBad=true;endWk()}}
+  }
+  await mainBabel();return Babel.transform(code,o).code;
+}
+const endWk=()=>{if(wk)wk.terminate();wk=null;wp.clear()};
+
+const PROBE=['','.ts','.tsx','.jsx','.js','.mjs','.json','.css','/index.ts','/index.tsx','/index.jsx','/index.js'];
+function rl(spec,d){
+  if(!/^(\.{1,2}\/|\/|@\/)/.test(spec))return null;
+  const [s,f]=spec.split('?'),b=norm(s.startsWith('@/')?root+'/src/'+s.slice(2):s[0]==='/'?root+'/'+s:d+'/'+s);
+  const e=PROBE.find(x=>files.has(b+x));
+  return e===undefined?null:[b+e,f];
+}
+async function compileSrc(doc,d){
+  let pj={};
+  try{pj=JSON.parse(await text(norm(root+'/package.json')))}catch{}
+  const deps={...pj.devDependencies,...pj.dependencies},map={},seen=new Set(),q=[],bares=new Set();let tw=false,done=0;
+  const add=(p,f)=>{const k='zip:/'+encodeURI(p)+(f?'?'+f:'');if(!seen.has(k)){seen.add(k);q.push([p,f,k])}return k};
+  for(const el of doc.querySelectorAll('script[type=module][src]')){
+    const r=rl(el.getAttribute('src'),d);
+    if(r&&/\.(tsx?|jsx)$/i.test(r[0])){el.removeAttribute('src');el.textContent='import "'+add(r[0])+'"'}
+  }
+  const RE=/(\bfrom\s*|\bimport\s*\(?\s*)(["'])([^"']+)\2/g;
+  try{
+    while(q.length){
+      const [p,f,k]=q.shift(),e=ext(p),dir=dirOf(p);let c;
+      st('ترجمة '+(++done)+' · '+p.split('/').pop());prog(.6+Math.min(.35,done/(done+q.length+1)*.35));
+      if(f==='raw')c='export default '+JSON.stringify(await text(p));
+      else if(f==='url'||!/^(tsx?|jsx?|mjs|css|json)$/.test(e))c='export default '+JSON.stringify(await asset(p));
+      else if(e==='json')c='export default '+await text(p);
+      else if(e==='css'){
+        const t=await cssRW(await text(p),dir),w=/@import\s+["']tailwindcss/.test(t);tw=tw||w;
+        c=`const s=document.createElement('style');${w?"s.type='text/tailwindcss';":''}s.textContent=${JSON.stringify(t)};document.head.append(s);export default''`;
+      }else{
+        const raw=await text(p);
+        try{c=await tx(raw.replace(/import\.meta\.env/g,'({MODE:"production",DEV:false,PROD:true,BASE_URL:"/"})'),{filename:p,sourceType:'module',presets:[['typescript',{isTSX:/x$/.test(e),allExtensions:true}],['react',{runtime:'automatic'}]]})}
+        catch(x){throw Error(p+': '+String(x.message).slice(0,200))}
+        c=c.replace(RE,(m,a,qt,sp)=>{const r=rl(sp,dir);if(r)return a+qt+add(r[0],r[1])+qt;if(/^[@a-z]/i.test(sp)&&!/^(https?|data|blob|zip):/.test(sp))bares.add(sp);return m});
+      }
+      const u=URL.createObjectURL(new Blob([c],{type:'text/javascript'}));pages.push(u);map[k]=u;
+      await tick();
+    }
+  }finally{endWk()}
+  const im={...map};
+  for(const sp of bares){
+    const m=sp.match(/^((?:@[^/]+\/)?[^/]+)(\/.*)?$/),n=m[1],v=(deps[n]||'').replace(/^[^\d]+/,'');
+    im[sp]='https://esm.sh/'+n+(v?'@'+v:'')+(m[2]||'')+(n==='react'?'':n==='react-dom'?'?external=react':'?external=react,react-dom');
+  }
+  const s=doc.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:im}).replace(/</g,'\\u003c');doc.head.prepend(s);
+  if(tw){const t=doc.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4';doc.head.append(t)}
+}
+
+/* ---------- بناء صفحة HTML ---------- */
+async function page(p){
+  const d=dirOf(p),doc=new DOMParser().parseFromString(await text(p),'text/html');
+  const R=async v=>{const q=res(v,d);return q?await asset(q):v};
+  doc.querySelectorAll('base,meta[http-equiv="Content-Security-Policy" i]').forEach(x=>x.remove());
+  if(isSrc(p))await compileSrc(doc,d);
+  for(const el of doc.querySelectorAll('[src],[poster],link[href],object[data],[srcset],[style],style,script:not([src])')){
+    for(const a of ['src','poster','data'])if(el.hasAttribute(a))el.setAttribute(a,await R(el.getAttribute(a)));
+    if(el.localName==='link'&&el.hasAttribute('href'))el.setAttribute('href',await R(el.getAttribute('href')));
+    el.removeAttribute('integrity');
+    if(el.hasAttribute('srcset')){const o=[];for(const s of el.getAttribute('srcset').split(',')){const [u,...r]=s.trim().split(/\s+/);o.push([await R(u),...r].join(' '))}el.setAttribute('srcset',o.join(', '))}
+    if(el.hasAttribute('style'))el.setAttribute('style',await cssRW(el.getAttribute('style'),d));
+    if(el.localName==='style')el.textContent=await cssRW(el.textContent,d);
+    if(el.localName==='script'&&!el.hasAttribute('src')&&el.type==='module')el.textContent=await jsRW(el.textContent,d);
+  }
+  const map=JSON.stringify(Object.fromEntries(urls)).replace(/</g,'\\u003c');
+  const s=doc.createElement('script');s.textContent=shimSrc(map,d).replace(/<\/script/gi,'<\\/script');
+  doc.head.prepend(s);
+  return '<!doctype html>'+doc.documentElement.outerHTML;
+}
+
+/* ---------- الواجهة ---------- */
+const ctl=o=>{try{$('#fr').contentWindow.postMessage({zipRunCtl:o},'*')}catch{}};
+const setPaused=v=>{paused=v;$('#pz').textContent=v?'▶':'⏸';ctl({paused:v})};
+function reset(){[...urls.values(),...pages].forEach(u=>URL.revokeObjectURL(u));urls=new Map();pages=[]}
+const killApp=()=>{$('#fr').srcdoc='<!doctype html>';$('#sx').textContent=''};
+
+async function run(p){
+  $('#fr').hidden=false;setPaused(false);killApp();
+  st('جارٍ التحضير…');prog(.02);
+  try{
+    reset();root=dirOf(p);
+    const ks=[...files.keys()].filter(k=>!/\.(html?|tsx?|jsx)$/i.test(k)&&files.get(k).u<=EAGER);
+    for(let i=0;i<ks.length;i++){await asset(ks[i]);if(i%6===5){prog(.05+.5*i/ks.length);st('تجهيز الملفات '+(i+1)+'/'+ks.length);await tick()}}
+    if(isSrc(p))st('ترجمة الشيفرة في خيط مستقل (تحتاج إنترنت)…');
+    $('#fr').srcdoc=cur=await page(p);
+    $('#sel').value=p;prog(1);setTimeout(()=>prog(0),700);
+    st(files.size+' ملف · وضع '+({safe:'آمن',bal:'متوازن',max:'أقصى'})[prof]);
+  }catch(e){prog(0);st('خطأ: '+e.message,'err')}
+}
+
+async function load(f){
+  $('#err').textContent='';
+  try{
+    st('قراءة فهرس الملف…');
+    zf=f;files=/\.html?$/i.test(f.name)?new Map([[f.name,{m:0,c:f.size,u:f.size,s:0}]]):await unzip(f);
+    const hs=[...files.keys()].filter(k=>/\.html?$/i.test(k));
+    if(!hs.length)throw Error('لا يوجد أي ملف HTML داخل هذا الملف');
+    srcSet=new Set();
+    for(const k of hs)if(files.get(k).u<=2e6&&/(src|href)=["'][^"']*\.(tsx|ts|jsx)["']/i.test(await text(k)))srcSet.add(k);
+    hs.sort((a,b)=>(isSrc(a)-isSrc(b))||(/template/i.test(a)-/template/i.test(b))||(a.split('/').length-b.split('/').length)||(/index\.html?$/i.test(b)-/index\.html?$/i.test(a)));
+    $('#sel').innerHTML=hs.map(h=>`<option>${h.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
+    $('#sel').hidden=hs.length<2;
+    $('#nm').textContent=f.name;
+    document.body.classList.add('on');$('#drop').hidden=true;
+    await run(hs[0]);
+  }catch(e){$('#err').textContent=e.message;st('');if(!files.size)$('#drop').hidden=false}
+}
+
+const syncProf=()=>{$('#prof').value=prof;const r=document.querySelector(`#pf input[value=${prof}]`);r&&(r.checked=true)};
+syncProf();
+$('#pf').onchange=e=>{prof=e.target.value;syncProf()};
+$('#prof').onchange=e=>{prof=e.target.value;syncProf();if(cur&&$('#sel').value)run($('#sel').value)};
+$('#pick').onclick=()=>$('#inp').click();
+$('#nw').onclick=()=>{$('#inp').value='';$('#inp').click()};
+$('#inp').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+$('#sel').onchange=e=>run(e.target.value);
+$('#rl').onclick=()=>$('#sel').value&&run($('#sel').value);
+$('#pz').onclick=()=>setPaused(!paused);
+$('#fs').onclick=()=>$('#fr').requestFullscreen?.();
+$('#nt').onclick=()=>cur&&window.open(URL.createObjectURL(new Blob([cur],{type:'text/html'})),'_blank');
+$('#sp').onclick=()=>{killApp();reset();endWk();cur='';$('#fr').hidden=true;$('#drop').hidden=false;document.body.classList.remove('on');prog(0);st('أُوقف التطبيق وحُرّرت الذاكرة','warn')};
+addEventListener('dragover',e=>{e.preventDefault();$('#box').classList.add('over')});
+addEventListener('dragleave',()=>$('#box').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('#box').classList.remove('over');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])});
+
+/* ---------- حفظ الملفات المُصدَّرة (يعمل حتى داخل WebView) ---------- */
+let sv=null;
+const P=n=>{try{const C=window.Capacitor;return C&&((C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n)))}catch{}};
+const svm=(t,c='')=>{$('#svm').textContent=t;$('#svm').className=c};
+function closeSave(){if(sv){URL.revokeObjectURL(sv.u);sv=null}const v=$('#svv');v.removeAttribute('src');v.hidden=true;$('#sv').hidden=true}
+function offerSave(b,name){
+  closeSave();
+  const f=new File([b],name,{type:b.type||'application/octet-stream'}),u=URL.createObjectURL(f),v=$('#svv');
+  sv={f,u};$('#svi').textContent=name+' · '+(f.size/1048576).toFixed(1)+' MB';
+  if(/^(video|audio)\//.test(f.type)){v.hidden=false;v.src=u}
+  $('#svs').hidden=!(P('Share')||(navigator.canShare&&navigator.canShare({files:[f]})));
+  const wv=/; wv\)/.test(navigator.userAgent)&&!P('Filesystem');
+  svm(wv?'⚠ هذا تطبيق WebView بلا صلاحية تنزيل: لن يُحفظ الملف من هنا مهما ضغطت «حفظ». الحل: ثبّت الأداة من Chrome عبر «تثبيت التطبيق» (PWA)، أو ابنِ APK بإضافة Filesystem — التفاصيل في README.':'',wv?'bad':'');
+  $('#sv').hidden=false;
+}
+async function nativeSave(f){
+  const FS=P('Filesystem');if(!FS)throw Error('إضافة Filesystem غير مثبّتة');
+  const CH=1572864,path='ZipRunner/'+f.name;let dir='DOCUMENTS';
+  for(let o=0,i=0;o<f.size;o+=CH,i++){
+    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f.slice(o,o+CH))});
+    try{i?await FS.appendFile({path,data:b64,directory:dir}):await FS.writeFile({path,data:b64,directory:dir,recursive:true})}
+    catch(e){if(i)throw e;dir='CACHE';await FS.writeFile({path,data:b64,directory:dir,recursive:true})}
+    svm('جارٍ الحفظ '+Math.min(100,Math.round((o+CH)/f.size*100))+'%');await tick();
+  }
+  return [(await FS.getUri({path,directory:dir})).uri,dir];
+}
+$('#svc').onclick=closeSave;
+$('#svd').onclick=async()=>{
+  if(!sv)return;const {f,u}=sv;
+  if(window.Capacitor){
+    try{const [uri,dir]=await nativeSave(f);sv.uri=uri;svm(dir==='DOCUMENTS'?'✓ حُفظ في المستندات ← ZipRunner':'حُفظ مؤقتًا — اضغط «مشاركة» لنقله إلى مكان دائم','ok');return}
+    catch(e){svm('تعذّر الحفظ المباشر ('+(e.message||e)+') — جرّب «مشاركة»','bad')}
+  }
+  try{
+    if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:f.name}),w=await h.createWritable();await w.write(f);await w.close();svm('✓ تم الحفظ','ok');return}
+  }catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();
+  if(!window.Capacitor)svm('أُرسل أمر التنزيل. إن لم يظهر الملف في «التنزيلات» فالتطبيق لا يدعمه: ثبّت الأداة من Chrome (PWA) كما في README.','warn');
+};
+$('#svs').onclick=async()=>{
+  if(!sv)return;const {f}=sv,SH=P('Share');
+  try{
+    if(SH&&sv.uri)await SH.share({title:f.name,url:sv.uri});
+    else if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:f.name});
+    else if(SH){const [uri]=await nativeSave(f);sv.uri=uri;await SH.share({title:f.name,url:uri})}
+  }catch(e){if(e.name!=='AbortError')svm('تعذّرت المشاركة: '+(e.message||e),'bad')}
+};
+
+const blocked=()=>{
+  $('#fr').hidden=true;$('#drop').hidden=false;
+  $('#err').textContent='⚠ البيئة المضيفة (مثل نافذة المعاينة داخل Claude) تمنع تشغيل ملفات الموقع. نزّل الملف وافتحه مباشرة في المتصفح (Chrome) ليعمل.';
+  st('الصفحة محجوبة من البيئة المضيفة','err');
+};
+document.addEventListener('securitypolicyviolation',e=>/frame|child|script|style|img|font|connect/.test(e.effectiveDirective)&&blocked());
+addEventListener('message',async e=>{
+  const d=e.data;if(!d||e.source!==$('#fr').contentWindow)return;
+  if(d.zipRunSave){offerSave(d.zipRunSave.blob,d.zipRunSave.name);return}
+  if(d.zipRunCsp){blocked();return}
+  if(d.zipRunErr){st('⚠ '+String(d.zipRunErr).slice(0,140),'err');return}
+  if(d.zipRunStat){$('#sx').textContent='⚡ '+d.zipRunStat.fps+'/'+d.zipRunStat.cap+' fps'+(d.zipRunStat.mem?' · '+d.zipRunStat.mem+'MB':'');return}
+  if(d.zipRunHalt){paused=true;$('#pz').textContent='▶';st('⏸ أُوقف تلقائيًا لحماية الهاتف ('+(d.zipRunHalt==='mem'?'الذاكرة':'ضغط المعالج')+') — جرّب وضع «آمن» ثم ▶','err');return}
+  if(d.zipRunGo==null)return;
+  const p=res(d.zipRunGo,d.from);if(!p)return;
+  if(/\.html?$/i.test(p)){$('#fr').srcdoc=cur=await page(p);$('#sel').value=p}else window.open(await asset(p),'_blank');
+});
+if('serviceWorker' in navigator&&!window.Capacitor&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
