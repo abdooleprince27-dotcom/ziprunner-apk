@@ -307,28 +307,71 @@ function rl(spec,d){
 async function compileSrc(doc,d){
   let pj={};
   try{pj=JSON.parse(await text(norm(root+'/package.json')))}catch{}
-  const deps={...pj.devDependencies,...pj.dependencies},map={},seen=new Set(),q=[],bares=new Set();let tw=false,done=0;
+  const deps={...pj.devDependencies,...pj.dependencies},map={},seen=new Set(),q=[],bares=new Set(),cc=new Map(),wc=new Map();let tw=false,done=0;
   const add=(p,f)=>{const k='zip:/'+encodeURI(p)+(f?'?'+f:'');if(!seen.has(k)){seen.add(k);q.push([p,f,k])}return k};
   for(const el of doc.querySelectorAll('script[type=module][src]')){
     const r=rl(el.getAttribute('src'),d);
     if(r&&/\.(tsx?|jsx)$/i.test(r[0])){el.removeAttribute('src');el.textContent='import "'+add(r[0])+'"'}
   }
   const RE=/(\bfrom\s*|\bimport\s*\(?\s*)(["'])([^"']+)\2/g;
+  const WRE=/new\s+URL\(\s*(["'])(\.{1,2}\/[^"']+)\1\s*,\s*import\.meta\.url\s*\)/g;
+  const pk=sp=>{const m=sp.match(/^((?:@[^/]+\/)?[^/]+)(\/.*)?$/),n=m[1];return[n,(deps[n]||'').replace(/^[^\d]+/,''),m[2]||'']};
+  const esmW=sp=>{const [n,v,s]=pk(sp);return 'https://esm.sh/'+n+(v?'@'+v:'')+s};
+  const isBare=sp=>/^[@a-z]/i.test(sp)&&!/^(https?|data|blob|zip):/.test(sp);
+  /* ترجمة ملف TS/JS مرة واحدة (مع تخزين مؤقت) */
+  const cj=async(p,e)=>{
+    if(cc.has(p))return cc.get(p);
+    const raw=await text(p);let c;
+    try{c=await tx(raw.replace(/import\.meta\.env/g,'({MODE:"production",DEV:false,PROD:true,BASE_URL:"/"})'),{filename:p,sourceType:'module',presets:[['typescript',{isTSX:/x$/.test(e),allExtensions:true}],['react',{runtime:'automatic'}]]})}
+    catch(x){throw Error(p+': '+String(x.message).slice(0,200))}
+    cc.set(p,c);return c;
+  };
+  const wmod=c=>{const u=URL.createObjectURL(new Blob([c],{type:'text/javascript'}));pages.push(u);return u};
+  /* Worker: لا يدعم importmap، لذلك تُحوَّل كل الاستيرادات المحلية إلى روابط blob مباشرة (من الأعمق إلى الأعلى) */
+  async function wbuild(p,ch=[]){
+    if(wc.has(p))return wc.get(p);
+    if(ch.includes(p))throw Error('تبعيات دائرية داخل الـWorker: '+p);
+    const e=ext(p),dir=dirOf(p),c2=[...ch,p];
+    st('ترجمة Worker · '+p.split('/').pop());
+    let c=await cj(p,e);
+    c=await arep(c,RE,async(m,a,qt,sp)=>{
+      const r=rl(sp,dir);
+      if(r){
+        const [dp,df]=r,de=ext(dp);
+        if(df==='raw')return a+qt+wmod('export default '+JSON.stringify(await text(dp)))+qt;
+        if(df==='url'||!/^(tsx?|jsx?|mjs|json)$/.test(de))return a+qt+wmod('export default '+JSON.stringify(await asset(dp)))+qt;
+        if(de==='json')return a+qt+wmod('export default '+await text(dp))+qt;
+        return a+qt+await wbuild(dp,c2)+qt;
+      }
+      return isBare(sp)?a+qt+esmW(sp)+qt:m;
+    });
+    c=await wurl(c,dir,c2);
+    const u=wmod(c);wc.set(p,u);return u;
+  }
+  /* new URL('./x.ts', import.meta.url) → رابط الملف الفعلي */
+  const wurl=(c,dir,ch)=>arep(c,WRE,async(m,q1,sp)=>{
+    const r=rl(sp,dir);if(!r)return m;
+    const u=/^(tsx?|jsx?|mjs)$/.test(ext(r[0]))?await wbuild(r[0],ch):await asset(r[0]);
+    return 'new URL('+JSON.stringify(u)+')';
+  });
   try{
     while(q.length){
       const [p,f,k]=q.shift(),e=ext(p),dir=dirOf(p);let c;
       st('ترجمة '+(++done)+' · '+p.split('/').pop());prog(.6+Math.min(.35,done/(done+q.length+1)*.35));
-      if(f==='raw')c='export default '+JSON.stringify(await text(p));
+      if(f&&/(^|&)(shared)?worker(&|$)/.test(f)){
+        const u=await wbuild(p);
+        c=/(^|&)url(&|$)/.test(f)?'export default '+JSON.stringify(u):'const U='+JSON.stringify(u)+';export default function W(o){return new '+(/sharedworker/.test(f)?'SharedWorker':'Worker')+'(U,{type:"module",name:o&&o.name})}';
+      }
+      else if(f==='raw')c='export default '+JSON.stringify(await text(p));
       else if(f==='url'||!/^(tsx?|jsx?|mjs|css|json)$/.test(e))c='export default '+JSON.stringify(await asset(p));
       else if(e==='json')c='export default '+await text(p);
       else if(e==='css'){
         const t=await cssRW(await text(p),dir),w=/@import\s+["']tailwindcss/.test(t);tw=tw||w;
         c=`const s=document.createElement('style');${w?"s.type='text/tailwindcss';":''}s.textContent=${JSON.stringify(t)};document.head.append(s);export default''`;
       }else{
-        const raw=await text(p);
-        try{c=await tx(raw.replace(/import\.meta\.env/g,'({MODE:"production",DEV:false,PROD:true,BASE_URL:"/"})'),{filename:p,sourceType:'module',presets:[['typescript',{isTSX:/x$/.test(e),allExtensions:true}],['react',{runtime:'automatic'}]]})}
-        catch(x){throw Error(p+': '+String(x.message).slice(0,200))}
-        c=c.replace(RE,(m,a,qt,sp)=>{const r=rl(sp,dir);if(r)return a+qt+add(r[0],r[1])+qt;if(/^[@a-z]/i.test(sp)&&!/^(https?|data|blob|zip):/.test(sp))bares.add(sp);return m});
+        c=await cj(p,e);
+        c=c.replace(RE,(m,a,qt,sp)=>{const r=rl(sp,dir);if(r)return a+qt+add(r[0],r[1])+qt;if(isBare(sp))bares.add(sp);return m});
+        c=await wurl(c,dir,[]);
       }
       const u=URL.createObjectURL(new Blob([c],{type:'text/javascript'}));pages.push(u);map[k]=u;
       await tick();
@@ -336,8 +379,8 @@ async function compileSrc(doc,d){
   }finally{endWk()}
   const im={...map};
   for(const sp of bares){
-    const m=sp.match(/^((?:@[^/]+\/)?[^/]+)(\/.*)?$/),n=m[1],v=(deps[n]||'').replace(/^[^\d]+/,'');
-    im[sp]='https://esm.sh/'+n+(v?'@'+v:'')+(m[2]||'')+(n==='react'?'':n==='react-dom'?'?external=react':'?external=react,react-dom');
+    const [n,v,s]=pk(sp);
+    im[sp]='https://esm.sh/'+n+(v?'@'+v:'')+s+(n==='react'?'':n==='react-dom'?'?external=react':'?external=react,react-dom');
   }
   const s=doc.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:im}).replace(/</g,'\\u003c');doc.head.prepend(s);
   if(tw){const t=doc.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4';doc.head.append(t)}
