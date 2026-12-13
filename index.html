@@ -52,6 +52,9 @@ main{flex:1;position:relative;min-height:0}
 #sv .row button{flex:1;padding:10px}
 #svd{background:#fbbf24;color:#1a1204;border:0;font-weight:700}
 #svm{margin-top:8px;font-size:13px;color:#8b95a5}#svm.ok{color:#4ade80}#svm.warn{color:#fbbf24}#svm.bad{color:#f87171}
+#svm{margin:8px 0 4px;font-size:14px;line-height:1.5;color:#cbd2dc}#svm.ok{color:#4ade80}#svm.warn{color:#fbbf24}#svm.bad{color:#f87171}
+#svp{height:7px;background:#ffffff14;border-radius:4px;overflow:hidden}#svp i{display:block;height:100%;width:0;background:#fbbf24;transition:width .15s}
+button:disabled{opacity:.45;cursor:default}
 small{display:block;margin-top:12px;color:#6b7686;font-size:12px}
 </style>
 </head>
@@ -92,9 +95,9 @@ small{display:block;margin-top:12px;color:#6b7686;font-size:12px}
 </main>
 <div id="sv" hidden><div class="card">
   <h3>💾 ملف جاهز للحفظ</h3><div id="svi"></div>
+  <div id="svm"></div><div id="svp"><i></i></div>
   <video id="svv" controls playsinline preload="metadata" hidden></video>
   <div class="row"><button id="svd">⬇ حفظ على الجهاز</button><button id="svs">📤 مشاركة</button><button id="svc">إغلاق</button></div>
-  <div id="svm"></div>
   <small>إن لم يبدأ التنزيل داخل التطبيق: اضغط «مشاركة» ثم اختر «حفظ في الملفات» أو Drive أو أي تطبيق.</small>
 </div></div>
 <input type="file" id="inp" accept=".zip,.html,.htm" hidden>
@@ -178,7 +181,10 @@ function shimFn(M,D,R,P){
   const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(x,u,...r){return xo.call(this,x,m(u),...r)};
   [[HTMLImageElement,'src'],[HTMLScriptElement,'src'],[HTMLMediaElement,'src'],[HTMLSourceElement,'src'],[HTMLIFrameElement,'src'],[HTMLLinkElement,'href']].forEach(([C,k])=>{const d=Object.getOwnPropertyDescriptor(C.prototype,k);d&&Object.defineProperty(C.prototype,k,{...d,set(v){d.set.call(this,m(v))}})});
   const sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(a,v){return sa.call(this,a,(a==='src'||(a==='href'&&this.localName==='link'))?m(v):v)};
-  const bridge=a=>{const nm=a.getAttribute('download')||'file';f(a.href).then(r=>r.blob()).then(b=>post({zipRunSave:{blob:b,name:nm}})).catch(e=>post({zipRunErr:'تعذّر تجهيز الملف للحفظ: '+e.message}))};
+  const bm=new Map(),cou=URL.createObjectURL.bind(URL),rou=URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL=o=>{const u=cou(o);if(o instanceof Blob)bm.set(u,o);return u};
+  URL.revokeObjectURL=u=>{rou(u);setTimeout(()=>bm.delete(u),180000)};
+  const bridge=a=>{const nm=a.getAttribute('download')||'file',o=bm.get(a.href);(o?Promise.resolve(o):f(a.href).then(r=>r.blob())).then(b=>post({zipRunSave:{blob:b,name:nm}})).catch(e=>post({zipRunErr:'تعذّر تجهيز الملف للحفظ: '+e.message}))};
   const isDl=a=>a&&a.hasAttribute('download')&&/^(blob|data):/i.test(a.getAttribute('href')||'');
   const ac=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(isDl(this))bridge(this);else ac.call(this)};
   document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(isDl(a)){e.preventDefault();bridge(a)}},true);
@@ -467,48 +473,84 @@ addEventListener('drop',e=>{e.preventDefault();$('#box').classList.remove('over'
 let sv=null;
 const P=n=>{try{const C=window.Capacitor;return C&&((C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n)))}catch{}};
 const svm=(t,c='')=>{$('#svm').textContent=t;$('#svm').className=c};
-function closeSave(){if(sv){URL.revokeObjectURL(sv.u);sv=null}const v=$('#svv');v.removeAttribute('src');v.hidden=true;$('#sv').hidden=true}
+const svp=x=>{$('#svp i').style.width=Math.round(Math.max(0,Math.min(1,x))*100)+'%'};
+const svBusy=b=>{$('#svd').disabled=b;$('#svs').disabled=b};
+const mb=n=>(n/1048576).toFixed(1)+' MB';
+const mmss=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'؟';
+const stamp=()=>new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error||Error('تعذّرت قراءة الملف'));r.readAsDataURL(b)});
+function closeSave(){if(sv){sv.dead=true;URL.revokeObjectURL(sv.u);sv=null}const v=$('#svv');v.removeAttribute('src');v.hidden=true;$('#sv').hidden=true;svBusy(false);svp(0)}
 function offerSave(b,name){
   closeSave();
-  const f=new File([b],name,{type:b.type||'application/octet-stream'}),u=URL.createObjectURL(f),v=$('#svv');
-  sv={f,u};$('#svi').textContent=name+' · '+(f.size/1048576).toFixed(1)+' MB';
-  if(/^(video|audio)\//.test(f.type)){v.hidden=false;v.src=u}
+  const f=new File([b],name,{type:b.type||'application/octet-stream'}),u=URL.createObjectURL(f),v=$('#svv'),job={f,u,dead:false,p:null,r:null};
+  sv=job;$('#svi').textContent=name+' · '+mb(f.size);svp(0);svBusy(false);
   $('#svs').hidden=!(P('Share')||(navigator.canShare&&navigator.canShare({files:[f]})));
+  if(/^(video|audio)\//.test(f.type)){
+    v.hidden=false;
+    v.onloadedmetadata=()=>{if(sv===job)svm('✓ الملف سليم ويعمل داخل التطبيق — المدة '+mmss(v.duration)+'. اضغط «حفظ على الجهاز».','ok')};
+    v.onerror=()=>{if(sv===job)svm('⚠ تعذّر تشغيل هذا الملف داخل التطبيق: قد يكون تالفًا أو بترميز غير مدعوم هنا.','bad')};
+    v.src=u;
+  }
   const wv=/; wv\)/.test(navigator.userAgent)&&!P('Filesystem');
-  svm(wv?'⚠ هذا تطبيق WebView بلا صلاحية تنزيل: لن يُحفظ الملف من هنا مهما ضغطت «حفظ». الحل: ثبّت الأداة من Chrome عبر «تثبيت التطبيق» (PWA)، أو ابنِ APK بإضافة Filesystem — التفاصيل في README.':'',wv?'bad':'');
+  svm(wv?'⚠ هذا تطبيق WebView بلا صلاحية تنزيل: لن يُحفظ الملف من هنا. ثبّت الأداة من Chrome عبر «تثبيت التطبيق» (PWA)، أو ابنِ APK بإضافة Filesystem — التفاصيل في README.':'جارٍ فحص الملف…',wv?'bad':'warn');
   $('#sv').hidden=false;
 }
-async function nativeSave(f){
+/* كتابة على دفعات مع: اسم فريد لكل محاولة، وتحقق من الحجم النهائي، وحذف الملف الناقص عند أي فشل */
+async function nativeSave(f,job){
   const FS=P('Filesystem');if(!FS)throw Error('إضافة Filesystem غير مثبّتة');
-  const CH=1572864,path='ZipRunner/'+(f.name.replace(/[\\/:*?"<>|]+/g,'_')||'video.mp4');let dir='DOCUMENTS';
-  for(let o=0,i=0;o<f.size;o+=CH,i++){
-    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f.slice(o,o+CH))});
-    try{i?await FS.appendFile({path,data:b64,directory:dir}):await FS.writeFile({path,data:b64,directory:dir,recursive:true})}
-    catch(e){if(i)throw e;dir='CACHE';await FS.writeFile({path,data:b64,directory:dir,recursive:true})}
-    svm('جارٍ الحفظ '+Math.min(100,Math.round((o+CH)/f.size*100))+'%');await tick();
+  const CH=3145728,safe=f.name.replace(/[\\/:*?"<>|]+/g,'_')||'video.mp4',path='ZipRunner/'+stamp()+'-'+safe;let dir='DOCUMENTS';
+  const put=(i,data)=>i?FS.appendFile({path,data,directory:dir}):FS.writeFile({path,data,directory:dir,recursive:true});
+  try{
+    for(let o=0,i=0;o<f.size;o+=CH,i++){
+      if(job.dead)throw Error('أُلغي الحفظ');
+      const d=await b64(f.slice(o,o+CH));
+      try{await put(i,d)}catch(e){if(i)throw e;dir='CACHE';await put(0,d)}
+      const x=Math.min(1,(o+CH)/f.size);svp(x);svm('جارٍ الحفظ '+Math.round(x*100)+'% — لا تُغلق هذه النافذة','warn');await tick();
+    }
+    const s=await FS.stat({path,directory:dir});
+    if(Number(s.size)!==f.size)throw Error('حجم المحفوظ '+s.size+' لا يطابق الأصل '+f.size);
+    return {uri:(await FS.getUri({path,directory:dir})).uri,dir,path};
+  }catch(e){
+    try{await FS.deleteFile({path,directory:dir})}catch{}
+    throw e;
   }
-  return [(await FS.getUri({path,directory:dir})).uri,dir];
+}
+/* عملية حفظ واحدة فقط لكل ملف: أي ضغطة ثانية (حفظ أو مشاركة) تنتظر نفس العملية ولا تبدأ كتابة جديدة */
+function doSave(){
+  const job=sv;if(!job)return Promise.reject(Error('لا يوجد ملف'));
+  if(job.r)return Promise.resolve(job.r);
+  if(job.p)return job.p;
+  job.p=(async()=>{
+    svBusy(true);svp(0);
+    try{const r=await nativeSave(job.f,job);job.r=r;return r}
+    finally{svBusy(false);job.p=null}
+  })();
+  return job.p;
+}
+async function shareJob(job){
+  const SH=P('Share'),f=job.f;
+  try{
+    if(SH&&window.Capacitor){const r=await doSave();await SH.share({title:f.name,url:r.uri})}
+    else if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:f.name});
+  }catch(e){if(e.name!=='AbortError')svm('✗ تعذّرت المشاركة: '+(e.message||e),'bad')}
 }
 $('#svc').onclick=closeSave;
+$('#svs').onclick=()=>{if(sv)shareJob(sv)};
 $('#svd').onclick=async()=>{
-  if(!sv)return;const {f,u}=sv;
-  if(window.Capacitor){
-    try{const [uri,dir]=await nativeSave(f);sv.uri=uri;svm(dir==='DOCUMENTS'?'✓ حُفظ في المستندات ← ZipRunner':'حُفظ مؤقتًا — اضغط «مشاركة» لنقله إلى مكان دائم','ok');return}
-    catch(e){svm('تعذّر الحفظ المباشر ('+(e.message||e)+') — جرّب «مشاركة»','bad')}
+  if(!sv)return;const job=sv,{f,u}=job;
+  if(window.Capacitor&&P('Filesystem')){
+    try{
+      const r=await doSave();svp(1);
+      if(r.dir==='DOCUMENTS')svm('✓ حُفظ ('+mb(f.size)+') في المستندات ← ZipRunner، وتم التحقق من الحجم.','ok');
+      else{svm('✓ حُفظ ('+mb(f.size)+') وتم التحقق من الحجم. اختر الآن «حفظ في الملفات» أو Drive من قائمة المشاركة لنقله إلى مكان دائم.','ok');await shareJob(job)}
+    }catch(e){svm('✗ فشل الحفظ: '+(e.message||e),'bad')}
+    return;
   }
   try{
     if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:f.name}),w=await h.createWritable();await w.write(f);await w.close();svm('✓ تم الحفظ','ok');return}
   }catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();
-  if(!window.Capacitor)svm('أُرسل أمر التنزيل. إن لم يظهر الملف في «التنزيلات» فالتطبيق لا يدعمه: ثبّت الأداة من Chrome (PWA) كما في README.','warn');
-};
-$('#svs').onclick=async()=>{
-  if(!sv)return;const {f}=sv,SH=P('Share');
-  try{
-    if(SH&&sv.uri)await SH.share({title:f.name,url:sv.uri});
-    else if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:f.name});
-    else if(SH){const [uri]=await nativeSave(f);sv.uri=uri;await SH.share({title:f.name,url:uri})}
-  }catch(e){if(e.name!=='AbortError')svm('تعذّرت المشاركة: '+(e.message||e),'bad')}
+  svm('أُرسل أمر التنزيل. إن لم يظهر الملف في «التنزيلات» فاضغط «مشاركة»، أو ثبّت الأداة من Chrome (PWA) كما في README.','warn');
 };
 
 let wl=null,wantWake=false;
